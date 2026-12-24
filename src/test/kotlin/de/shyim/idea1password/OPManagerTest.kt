@@ -27,19 +27,21 @@ class OPManagerTest : BasePlatformTestCase() {
         }
     }
 
-    // Known defect: the file goes to stdin and `--in-file` gets no path.
-    fun testPreviewPassesTheFileOnStdinOnly() {
-        assertEquals("resolved", OPManager.preview(project, source()))
+    fun testPreviewPassesTheFilePath() {
+        val source = source()
 
-        assertCall("ARGV: [inject] [--in-file]", inheritedAccount, "A=op://v/i/f\n")
+        assertEquals("resolved", OPManager.preview(project, source))
+
+        assertCall("ARGV: [inject] [--in-file] [${source.path}]", inheritedAccount)
     }
 
     fun testPreviewSendsTheAccount() {
         configure(account = "work")
+        val source = source()
 
-        OPManager.preview(project, source())
+        OPManager.preview(project, source)
 
-        assertCall("ARGV: [inject] [--in-file]", "work", "A=op://v/i/f\n")
+        assertCall("ARGV: [inject] [--in-file] [${source.path}]", "work")
     }
 
     fun testListItemsReadsTheConfiguredVault() {

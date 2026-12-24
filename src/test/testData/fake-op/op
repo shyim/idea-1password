@@ -4,14 +4,22 @@
     printf 'ARGV:'; printf ' [%s]' "$@"; printf '\n'
     printf 'OP_ACCOUNT=%s\n' "${OP_ACCOUNT-<unset>}"
     printf 'STDIN:'
-    # The plugin leaves stdin open for the other calls, so reading it would hang.
-    case "$1 $2" in "inject "* | "item create") cat ;; esac
+    # Reading an open pipe hangs: `inject` records redirected input only.
+    case "$1 $2" in
+        "inject "*) [ -p /dev/stdin ] || cat ;;
+        "item create") cat ;;
+    esac
     printf '\n'
 } >> "$(dirname "$0")/calls.log"
 
 # A `fail` file beside this script makes every call exit 1.
 if [ -e "$(dirname "$0")/fail" ]; then
     echo 'fake failure' >&2
+    exit 1
+fi
+
+if [ "$1 $2" = "inject --in-file" ] && [ -z "$3" ]; then
+    echo 'flag needs an argument: --in-file' >&2
     exit 1
 fi
 

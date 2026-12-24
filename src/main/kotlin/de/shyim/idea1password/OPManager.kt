@@ -14,8 +14,7 @@ object OPManager {
     internal var executable = "op"
 
     fun preview(project: Project, srcFile: File): String {
-        val commandLine = GeneralCommandLine(executable, "inject", "--in-file")
-        commandLine.withInput(File(srcFile.path))
+        val commandLine = GeneralCommandLine(executable, "inject", "--in-file", srcFile.path)
         appendConfig(project, commandLine, false)
 
         val handler = CapturingProcessHandler(commandLine).runProcess(30000)
