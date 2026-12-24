@@ -51,7 +51,8 @@ case "$1 $2" in
                 {"id":"b","type":"STRING","label":"user","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/b"},
                 {"id":"c","type":"STRING","label":"token","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/c"},
                 {"id":"d","type":"STRING","label":"token","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/d"},
-                {"id":"e","type":"STRING","label":"user","reference":"op://v/i/e"}]}'
+                {"id":"e","type":"STRING","label":"user","reference":"op://v/i/e"},
+                {"id":"f","type":"STRING","label":"token (c)","reference":"op://v/i/f"}]}'
             exit 0
         fi
         printf '{"id":"i1","title":"db","fields":[

@@ -84,7 +84,8 @@ class OPManagerTest : BasePlatformTestCase() {
     fun testRepeatedFieldLabelsNameTheSectionOrId() {
         val labels = OPManager.getItem(project, "repeated").fields.map { it.label }
 
-        assertEquals(listOf("user (staging)", "user (prod)", "token (c)", "token (d)", "user (e)"), labels)
+        val expected = listOf("user (staging)", "user (prod)", "token (c)", "token (d)", "user (e)", "token (c) (f)")
+        assertEquals(expected, labels)
     }
 
     fun testItemRowsNameTheVault() {

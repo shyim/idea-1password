@@ -78,10 +78,16 @@ object OPManager {
         val labels = jsonFields.map { it.optString("label").ifEmpty { it.getString("id") } }
         val names = jsonFields.zip(labels) { field, label -> qualify(field, label, labels) }
 
+        val used = mutableSetOf<String>()
+
         return jsonFields.indices.map { i ->
             val field = jsonFields[i]
-            val repeated = names.count { it == names[i] } > 1
-            val label = if (repeated) "${labels[i]} (${field.getString("id")})" else names[i]
+            val id = field.getString("id")
+            var label = if (names.count { it == names[i] } > 1) "${labels[i]} ($id)" else names[i]
+            // A field's own label can look like a qualified one.
+            while (!used.add(label)) {
+                label = "$label ($id)"
+            }
             VaultItemField(label, field.getString("type"), field.getString("reference"))
         }.toMutableList()
     }
