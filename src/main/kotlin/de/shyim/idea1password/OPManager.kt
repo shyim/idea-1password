@@ -72,7 +72,12 @@ object OPManager {
         for (i in 0 until jsonFields.length()) {
             val fieldItem = jsonFields.getJSONObject(i)
 
-            fields.add(VaultItemField(fieldItem.getString("id"), fieldItem.getString("type"), fieldItem.getString("reference")))
+            if (!fieldItem.has("reference")) {
+                continue
+            }
+            val label = fieldItem.optString("label").ifEmpty { fieldItem.getString("id") }
+
+            fields.add(VaultItemField(label, fieldItem.getString("type"), fieldItem.getString("reference")))
         }
 
         return VaultItem(json.getString("id"), json.getString("title"), fields)

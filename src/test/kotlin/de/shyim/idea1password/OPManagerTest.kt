@@ -64,7 +64,12 @@ class OPManagerTest : BasePlatformTestCase() {
 
         assertEquals("i1/db", "${item.id}/${item.title}")
         val fields = item.fields.map { "${it.label} ${it.type} ${it.reference}" }
-        assertEquals(listOf("password CONCEALED op://Private/db/password"), fields)
+        val expected = listOf(
+            "password CONCEALED op://Private/db/password",
+            "Host name STRING op://Private/db/Host name",
+            "x2 STRING op://Private/db/x2",
+        )
+        assertEquals(expected, fields)
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", inheritedAccount)
     }
 

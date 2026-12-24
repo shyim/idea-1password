@@ -33,7 +33,11 @@ case "$1 $2" in
     "inject "*) printf 'resolved' ;;
     "read "*) printf 'secret-value' ;;
     "item list") printf '[{"id":"i1","title":"db","vault":{"name":"Private"}}]' ;;
-    "item get") printf '{"id":"i1","title":"db","fields":[{"id":"password","type":"CONCEALED","reference":"op://Private/db/password"}]}' ;;
+    "item get") printf '{"id":"i1","title":"db","fields":[
+        {"id":"password","type":"CONCEALED","label":"password","reference":"op://Private/db/password"},
+        {"id":"empty","type":"STRING","label":"empty"},
+        {"id":"x1","type":"STRING","label":"Host name","reference":"op://Private/db/Host name"},
+        {"id":"x2","type":"STRING","reference":"op://Private/db/x2"}]}' ;;
     "item create") printf '{"fields":[{"id":"username","reference":"op://Private/db/username"},{"id":"password","reference":"op://Private/db/password"}]}' ;;
     *) echo "fake op: unknown call $*" >&2; exit 64 ;;
 esac
