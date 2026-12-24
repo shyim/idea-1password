@@ -7,7 +7,7 @@
     # Reading an open pipe hangs: `inject` records redirected input only.
     case "$1 $2" in
         "inject "*) [ -p /dev/stdin ] || cat ;;
-        "item create") timeout 5 cat || touch "$(dirname "$0")/stdin-open" ;;
+        "item create") perl -e 'alarm 5; exec "cat"' ||touch "$(dirname "$0")/stdin-open" ;;
     esac
     printf '\n'
 } >> "$(dirname "$0")/calls.log"

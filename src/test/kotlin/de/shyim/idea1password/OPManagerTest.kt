@@ -3,7 +3,7 @@ package de.shyim.idea1password
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import java.io.File
 
-/** Pins the current behaviour of each `op` call, including known defects, against a fake `op`. */
+/** Checks the arguments, account handling and error reporting of each `op` call against a fake `op`. */
 class OPManagerTest : BasePlatformTestCase() {
     private lateinit var dir: File
     private val inheritedAccount = System.getenv("OP_ACCOUNT") ?: "<unset>"
