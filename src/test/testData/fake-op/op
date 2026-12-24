@@ -1,0 +1,25 @@
+#!/bin/sh
+# Test double for the 1Password CLI: records each call beside itself and prints canned output.
+{
+    printf 'ARGV:'; printf ' [%s]' "$@"; printf '\n'
+    printf 'OP_ACCOUNT=%s\n' "${OP_ACCOUNT-<unset>}"
+    printf 'STDIN:'
+    # The plugin leaves stdin open for the other calls, so reading it would hang.
+    case "$1 $2" in "inject "* | "item create") cat ;; esac
+    printf '\n'
+} >> "$(dirname "$0")/calls.log"
+
+# A `fail` file beside this script makes every call exit 1.
+if [ -e "$(dirname "$0")/fail" ]; then
+    echo 'fake failure' >&2
+    exit 1
+fi
+
+case "$1 $2" in
+    "inject "*) printf 'resolved' ;;
+    "read "*) printf 'secret-value' ;;
+    "item list") printf '[{"id":"i1","title":"db","vault":{"name":"Private"}}]' ;;
+    "item get") printf '{"id":"i1","title":"db","fields":[{"id":"password","type":"CONCEALED","reference":"op://Private/db/password"}]}' ;;
+    "item create") printf '{"fields":[{"id":"username","reference":"op://Private/db/username"},{"id":"password","reference":"op://Private/db/password"}]}' ;;
+    *) echo "fake op: unknown call $*" >&2; exit 64 ;;
+esac

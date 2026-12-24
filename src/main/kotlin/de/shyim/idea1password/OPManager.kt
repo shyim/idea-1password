@@ -11,8 +11,10 @@ import org.codehaus.jettison.json.JSONObject
 import java.io.File
 
 object OPManager {
+    internal var executable = "op"
+
     fun preview(project: Project, srcFile: File): String {
-        val commandLine = GeneralCommandLine("op", "inject", "--in-file")
+        val commandLine = GeneralCommandLine(executable, "inject", "--in-file")
         commandLine.withInput(File(srcFile.path))
         appendConfig(project, commandLine, false)
 
@@ -26,7 +28,7 @@ object OPManager {
     }
 
     fun listItemsInVault(project: Project): List<VaultListItem> {
-        val commandLine = GeneralCommandLine("op", "item", "list", "--format", "json")
+        val commandLine = GeneralCommandLine(executable, "item", "list", "--format", "json")
         appendConfig(project, commandLine)
 
         val handler = CapturingProcessHandler(commandLine).runProcess(30000)
@@ -55,7 +57,7 @@ object OPManager {
     }
 
     fun getItem(project: Project, id: String): VaultItem {
-        val commandLine = GeneralCommandLine("op", "item", "get", id, "--format", "json")
+        val commandLine = GeneralCommandLine(executable, "item", "get", id, "--format", "json")
         appendConfig(project, commandLine)
         val handler = CapturingProcessHandler(commandLine).runProcess(30000)
 
@@ -86,7 +88,7 @@ object OPManager {
         val file = File.createTempFile("temp", null)
         file.writeText(payload.toString())
 
-        val commandLine = GeneralCommandLine("op", "item", "create", "--format", "json")
+        val commandLine = GeneralCommandLine(executable, "item", "create", "--format", "json")
         commandLine.withInput(file)
         appendConfig(project, commandLine)
 
@@ -113,7 +115,7 @@ object OPManager {
     }
 
     fun readPath(project: Project?, reference: String): String {
-        val commandLine = GeneralCommandLine("op", "read", "-n", reference)
+        val commandLine = GeneralCommandLine(executable, "read", "-n", reference)
         val handler = CapturingProcessHandler(commandLine).runProcess(30000)
         if (project != null) {
             appendConfig(project, commandLine, false)
