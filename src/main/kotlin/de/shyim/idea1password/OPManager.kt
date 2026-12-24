@@ -87,8 +87,12 @@ object OPManager {
         val recipe = OnePasswordSettings.getInstance(project).getUsePasswordRecipe()
         val commandLine = GeneralCommandLine(
             executable, "item", "create", "--format", "json",
-            "--category=login", "--title=$title", "--generate-password=$recipe"
+            "--category=login", "--generate-password=$recipe"
         )
+        // `op` rejects a blank --title and picks a default title when the flag is absent.
+        if (title.isNotBlank()) {
+            commandLine.addParameter("--title=$title")
+        }
         appendConfig(project, commandLine)
 
         val process = CapturingProcessHandler(commandLine)

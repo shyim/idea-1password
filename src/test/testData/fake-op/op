@@ -29,6 +29,17 @@ if [ -e "$(dirname "$0")/stdin-open" ]; then
     exit 1
 fi
 
+for arg in "$@"; do
+    case "$arg" in
+        --title=*)
+            if [ -z "$(printf '%s' "${arg#--title=}" | tr -d '[:space:]')" ]; then
+                echo 'invalid argument for "--title" flag' >&2
+                exit 1
+            fi
+            ;;
+    esac
+done
+
 case "$1 $2" in
     "inject "*) printf 'resolved' ;;
     "read "*) printf 'secret-value' ;;
