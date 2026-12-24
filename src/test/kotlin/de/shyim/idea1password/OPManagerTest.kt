@@ -90,13 +90,12 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [create] [--format] [json] [--vault] [Team]", "work", TEMPLATE)
     }
 
-    // Known defect: `readPath` applies the settings after the process has run.
-    fun testReadPathIgnoresTheAccount() {
+    fun testReadPathSendsTheAccount() {
         configure(account = "work")
 
         assertEquals("secret-value", OPManager.readPath(project, "op://v/i/f"))
 
-        assertCall("ARGV: [read] [-n] [op://v/i/f]", inheritedAccount)
+        assertCall("ARGV: [read] [-n] [op://v/i/f]", "work")
     }
 
     fun testEveryCallReportsStderrOnFailure() {

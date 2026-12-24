@@ -115,10 +115,10 @@ object OPManager {
 
     fun readPath(project: Project?, reference: String): String {
         val commandLine = GeneralCommandLine(executable, "read", "-n", reference)
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
         if (project != null) {
             appendConfig(project, commandLine, false)
         }
+        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
 
         if (handler.exitCode != 0) {
             throw CommandExecutionFailed(handler.stderr)
