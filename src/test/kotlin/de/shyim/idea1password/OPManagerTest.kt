@@ -81,6 +81,16 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", inheritedAccount)
     }
 
+    fun testRepeatedFieldLabelsNameTheSectionOrId() {
+        val labels = OPManager.getItem(project, "repeated").fields.map { it.label }
+
+        assertEquals(listOf("user (staging)", "user (prod)", "token (c)", "token (d)", "user (e)"), labels)
+    }
+
+    fun testItemRowsNameTheVault() {
+        assertEquals(listOf("db (Private)"), OPManager.listItemsInVault(project).map { it.rowText })
+    }
+
     fun testGetItemSendsTheAccount() {
         configure(account = "work")
 

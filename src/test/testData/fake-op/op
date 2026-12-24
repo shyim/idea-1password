@@ -44,7 +44,17 @@ case "$1 $2" in
     "inject "*) printf 'resolved' ;;
     "read "*) printf 'secret-value' ;;
     "item list") printf '[{"id":"i1","title":"db","vault":{"name":"Private"}}]' ;;
-    "item get") printf '{"id":"i1","title":"db","fields":[
+    "item get")
+        if [ "$3" = "repeated" ]; then
+            printf '{"id":"repeated","title":"db","fields":[
+                {"id":"a","type":"STRING","label":"user","section":{"id":"s1","label":"staging"},"reference":"op://v/i/s1/a"},
+                {"id":"b","type":"STRING","label":"user","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/b"},
+                {"id":"c","type":"STRING","label":"token","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/c"},
+                {"id":"d","type":"STRING","label":"token","section":{"id":"s2","label":"prod"},"reference":"op://v/i/s2/d"},
+                {"id":"e","type":"STRING","label":"user","reference":"op://v/i/e"}]}'
+            exit 0
+        fi
+        printf '{"id":"i1","title":"db","fields":[
         {"id":"password","type":"CONCEALED","label":"password","reference":"op://Private/db/password"},
         {"id":"empty","type":"STRING","label":"empty"},
         {"id":"x1","type":"STRING","label":"Host name","reference":"op://Private/db/Host name"},

@@ -67,20 +67,32 @@ object OPManager {
         val json = JSONObject(handler.stdout)
         val jsonFields = json.getJSONArray("fields")
 
-        val fields = mutableListOf<VaultItemField>()
+        val referenced = (0 until jsonFields.length())
+            .map { jsonFields.getJSONObject(it) }
+            .filter { it.has("reference") }
 
-        for (i in 0 until jsonFields.length()) {
-            val fieldItem = jsonFields.getJSONObject(i)
+        return VaultItem(json.getString("id"), json.getString("title"), toFields(referenced))
+    }
 
-            if (!fieldItem.has("reference")) {
-                continue
-            }
-            val label = fieldItem.optString("label").ifEmpty { fieldItem.getString("id") }
+    private fun toFields(jsonFields: List<JSONObject>): MutableList<VaultItemField> {
+        val labels = jsonFields.map { it.optString("label").ifEmpty { it.getString("id") } }
+        val names = jsonFields.zip(labels) { field, label -> qualify(field, label, labels) }
 
-            fields.add(VaultItemField(label, fieldItem.getString("type"), fieldItem.getString("reference")))
+        return jsonFields.indices.map { i ->
+            val field = jsonFields[i]
+            val repeated = names.count { it == names[i] } > 1
+            val label = if (repeated) "${labels[i]} (${field.getString("id")})" else names[i]
+            VaultItemField(label, field.getString("type"), field.getString("reference"))
+        }.toMutableList()
+    }
+
+    private fun qualify(field: JSONObject, label: String, labels: List<String>): String {
+        if (labels.count { it == label } == 1) {
+            return label
         }
+        val section = field.optJSONObject("section")?.optString("label").orEmpty()
 
-        return VaultItem(json.getString("id"), json.getString("title"), fields)
+        return "$label (${section.ifEmpty { field.getString("id") }})"
     }
 
     fun generatePassword(project: Project, title: String): String {

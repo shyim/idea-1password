@@ -47,7 +47,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                             val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
 
                             if (renderer is JLabel && value is VaultListItem) {
-                                renderer.text = value.title
+                                renderer.text = value.rowText
                             }
 
                             return renderer
@@ -57,7 +57,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")
                         .setFilteringEnabled {
-                            return@setFilteringEnabled (it as VaultListItem).title
+                            return@setFilteringEnabled (it as VaultListItem).rowText
                         }
 
                     builder.setItemChosenCallback {
