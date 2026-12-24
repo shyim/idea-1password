@@ -20,7 +20,7 @@ class OPManagerTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             OPManager.executable = "op"
-            configure(account = "", vault = "Private", recipe = "letters,digits,symbols,32")
+            configure(account = "", vault = "", recipe = "letters,digits,symbols,32")
             dir.deleteRecursively()
         } finally {
             super.tearDown()
@@ -49,6 +49,14 @@ class OPManagerTest : BasePlatformTestCase() {
 
         assertEquals(listOf("i1/db/Private"), items.map { "${it.id}/${it.title}/${it.vaultName}" })
         assertCall("ARGV: [item] [list] [--format] [json] [--vault] [Team]", inheritedAccount)
+    }
+
+    fun testUnconfiguredVaultSearchesAllVaults() {
+        OnePasswordSettings.getInstance(project).loadState(OnePasswordState())
+
+        OPManager.listItemsInVault(project)
+
+        assertCall("ARGV: [item] [list] [--format] [json]", inheritedAccount)
     }
 
     fun testListItemsSendsTheAccount() {
