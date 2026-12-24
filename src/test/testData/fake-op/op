@@ -7,7 +7,7 @@
     # Reading an open pipe hangs: `inject` records redirected input only.
     case "$1 $2" in
         "inject "*) [ -p /dev/stdin ] || cat ;;
-        "item create") cat ;;
+        "item create") timeout 5 cat || touch "$(dirname "$0")/stdin-open" ;;
     esac
     printf '\n'
 } >> "$(dirname "$0")/calls.log"
@@ -20,6 +20,12 @@ fi
 
 if [ "$1 $2" = "inject --in-file" ] && [ -z "$3" ]; then
     echo 'flag needs an argument: --in-file' >&2
+    exit 1
+fi
+
+# The real `op item create` waits forever for an open stdin to close.
+if [ -e "$(dirname "$0")/stdin-open" ]; then
+    echo 'stdin left open' >&2
     exit 1
 fi
 

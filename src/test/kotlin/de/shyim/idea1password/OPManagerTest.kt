@@ -76,10 +76,10 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", "work")
     }
 
-    fun testGeneratePasswordPipesTheTemplate() {
+    fun testGeneratePasswordPassesTheRecipeAndClosesStdin() {
         assertEquals("op://Private/db/password", OPManager.generatePassword(project, "DB prod"))
 
-        assertCall("ARGV: [item] [create] [--format] [json] [--vault] [Team]", inheritedAccount, TEMPLATE)
+        assertCall(CREATE, inheritedAccount)
     }
 
     fun testGeneratePasswordSendsTheAccount() {
@@ -87,7 +87,7 @@ class OPManagerTest : BasePlatformTestCase() {
 
         OPManager.generatePassword(project, "DB prod")
 
-        assertCall("ARGV: [item] [create] [--format] [json] [--vault] [Team]", "work", TEMPLATE)
+        assertCall(CREATE, "work")
     }
 
     fun testReadPathSendsTheAccount() {
@@ -132,7 +132,7 @@ class OPManagerTest : BasePlatformTestCase() {
     }
 
     private companion object {
-        const val TEMPLATE =
-            """{"title":"DB prod","category":"LOGIN","generatePassword":"letters,digits,20"}"""
+        const val CREATE = "ARGV: [item] [create] [--format] [json] [--category=login]" +
+            " [--title=DB prod] [--generate-password=letters,digits,20] [--vault] [Team]"
     }
 }

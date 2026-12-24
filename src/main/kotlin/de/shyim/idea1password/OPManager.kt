@@ -79,20 +79,17 @@ object OPManager {
     }
 
     fun generatePassword(project: Project, title: String): String {
-        val payload = JSONObject()
-        payload.put("title", title)
-        payload.put("category", "LOGIN")
-        payload.put("generatePassword", OnePasswordSettings.getInstance(project).getUsePasswordRecipe())
-
-        val file = File.createTempFile("temp", null)
-        file.writeText(payload.toString())
-
-        val commandLine = GeneralCommandLine(executable, "item", "create", "--format", "json")
-        commandLine.withInput(file)
+        val recipe = OnePasswordSettings.getInstance(project).getUsePasswordRecipe()
+        val commandLine = GeneralCommandLine(
+            executable, "item", "create", "--format", "json",
+            "--category=login", "--title=$title", "--generate-password=$recipe"
+        )
         appendConfig(project, commandLine)
 
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
-        file.delete()
+        val process = CapturingProcessHandler(commandLine)
+        // `op item create` reads a piped stdin until it closes.
+        process.processInput.close()
+        val handler = process.runProcess(30000)
 
         if (handler.exitCode != 0) {
             throw CommandExecutionFailed(handler.stderr)
