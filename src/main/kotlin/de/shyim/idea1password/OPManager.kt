@@ -13,31 +13,20 @@ import java.io.File
 
 object OPManager {
     internal var executable = "op"
+    internal var timeoutMillis = 30_000
 
     fun preview(project: Project, srcFile: File): String {
         val commandLine = GeneralCommandLine(executable, "inject", "--in-file", srcFile.path)
         appendConfig(project, commandLine, false)
 
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
-
-        if (handler.exitCode != 0) {
-            throw CommandExecutionFailed(handler.stderr)
-        }
-
-        return handler.stdout
+        return run(commandLine)
     }
 
     fun listItemsInVault(project: Project): List<VaultListItem> {
         val commandLine = GeneralCommandLine(executable, "item", "list", "--format", "json")
         appendConfig(project, commandLine)
 
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
-
-        if (handler.exitCode != 0) {
-            throw CommandExecutionFailed(handler.stderr)
-        }
-
-        val json = JSONArray(handler.stdout)
+        val json = JSONArray(run(commandLine))
 
         val list = mutableListOf<VaultListItem>()
 
@@ -59,13 +48,7 @@ object OPManager {
     fun getItem(project: Project, id: String): VaultItem {
         val commandLine = GeneralCommandLine(executable, "item", "get", id, "--format", "json")
         appendConfig(project, commandLine)
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
-
-        if (handler.exitCode != 0) {
-            throw CommandExecutionFailed(handler.stderr)
-        }
-
-        val json = JSONObject(handler.stdout)
+        val json = JSONObject(run(commandLine))
         val jsonFields = json.getJSONArray("fields")
 
         val referenced = (0 until jsonFields.length())
@@ -116,13 +99,7 @@ object OPManager {
 
         // `op item create` parses a piped stdin as a JSON template, even an empty one.
         commandLine.withInput(File(if (SystemInfo.isWindows) "NUL" else "/dev/null"))
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
-
-        if (handler.exitCode != 0) {
-            throw CommandExecutionFailed(handler.stderr)
-        }
-
-        val json = JSONObject(handler.stdout)
+        val json = JSONObject(run(commandLine))
 
         val jsonFields = json.getJSONArray("fields")
 
@@ -142,12 +119,20 @@ object OPManager {
         if (project != null) {
             appendConfig(project, commandLine, false)
         }
-        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
+        return run(commandLine)
+    }
 
-        if (handler.exitCode != 0) {
-            throw CommandExecutionFailed(handler.stderr)
+    private fun run(commandLine: GeneralCommandLine): String {
+        val output = CapturingProcessHandler(commandLine).runProcess(timeoutMillis)
+
+        if (output.isTimeout) {
+            throw CommandExecutionFailed("`op` did not finish within $timeoutMillis ms")
         }
-        return handler.stdout
+        if (output.exitCode != 0) {
+            throw CommandExecutionFailed(output.stderr)
+        }
+
+        return output.stdout
     }
 
     private fun appendConfig(project: Project, cmd: GeneralCommandLine, addVault: Boolean = true) {

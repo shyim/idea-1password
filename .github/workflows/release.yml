@@ -1,5 +1,5 @@
 # GitHub Actions Workflow created for handling the release process based on the draft release prepared with the Build workflow.
-# Running the publishPlugin task requires all following secrets to be provided: PUBLISH_TOKEN, PRIVATE_KEY, PRIVATE_KEY_PASSWORD, CERTIFICATE_CHAIN.
+# Running the publishPlugin task requires these secrets: PUBLISH_TOKEN, PRIVATE_KEY, CERTIFICATE_CHAIN, and PRIVATE_KEY_PASSWORD for an encrypted key.
 # See https://plugins.jetbrains.com/docs/intellij/plugin-signing.html for more information.
 
 name: Release
@@ -24,27 +24,39 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
-      # Setup Java 11 environment for the next steps
+      # Setup Java 25 environment for the next steps
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: zulu
-          java-version: 17
+          java-version: 25
           cache: gradle
 
       # Set environment variables
       - name: Export Properties
         id: properties
         shell: bash
+        env:
+          # Release text must reach the script as data: an inline expression would run it as shell code.
+          RELEASE_BODY: ${{ github.event.release.body }}
         run: |
-          CHANGELOG="$(cat << 'EOM' | sed -e 's/^[[:space:]]*$//g' -e '/./,$!d'
-          ${{ github.event.release.body }}
-          EOM
-          )"
+          CHANGELOG="$(printf '%s\n' "$RELEASE_BODY" | sed -e 's/^[[:space:]]*$//g' -e '/./,$!d')"
           
           echo "changelog<<EOF" >> $GITHUB_OUTPUT
           echo "$CHANGELOG" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
+
+      # `signPlugin` is skipped without these, and `publishPlugin` would upload an unsigned archive.
+      # `PRIVATE_KEY_PASSWORD` is not checked, because an unencrypted key needs none.
+      - name: Check Signing Secrets
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+        run: |
+          if [ -z "$CERTIFICATE_CHAIN" ] || [ -z "$PRIVATE_KEY" ]; then
+            echo "::error::CERTIFICATE_CHAIN and PRIVATE_KEY must be set"
+            exit 1
+          fi
 
       # Update Unreleased section with the current release note
       - name: Patch Changelog
@@ -53,6 +65,15 @@ jobs:
           CHANGELOG: ${{ steps.properties.outputs.changelog }}
         run: |
           ./gradlew patchChangelog --release-note="$CHANGELOG"
+
+          # The Changelog plugin silently drops some text, so look for each line in the new version
+          # section (the second `## ` heading) or in the link definitions, which the plugin moves.
+          printf '%s\n' "$CHANGELOG" | tr -d '\r' \
+            | sed -E -e '/^[[:space:]]*#/d' -e 's/^[[:space:]]*(([-*+]|[0-9]+[.)])[[:space:]]+)?//' -e 's/[[:space:]]+$//' -e '/^$/d' \
+            | while IFS= read -r line; do
+                awk '/^## /{section++} section==2 || /^\[[^]]+\]:/' CHANGELOG.md | grep -qF -- "$line" \
+                  || { echo "::error::patchChangelog dropped: $line"; exit 1; }
+              done
 
       # Publish the plugin to the Marketplace
       - name: Publish Plugin
@@ -67,24 +88,30 @@ jobs:
       - name: Upload Release Asset
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{ github.event.release.tag_name }} ./build/distributions/*
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" ./build/distributions/*
 
       # Create pull request
       - name: Create Pull Request
         if: ${{ steps.properties.outputs.changelog != '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.event.release.tag_name }}
         run: |
-          VERSION="${{ github.event.release.tag_name }}"
           BRANCH="changelog-update-$VERSION"
           LABEL="release changelog"
+
+          if git diff --quiet -- CHANGELOG.md; then
+            echo "CHANGELOG.md is unchanged"
+            exit 0
+          fi
 
           git config user.email "action@github.com"
           git config user.name "GitHub Action"
 
-          git checkout -b $BRANCH
+          git checkout -b "$BRANCH"
           git commit -am "Changelog update - $VERSION"
-          git push --set-upstream origin $BRANCH
+          git push --set-upstream origin "$BRANCH"
           
           gh label create "$LABEL" \
             --description "Pull requests with release changelog update" \
@@ -94,4 +121,4 @@ jobs:
             --title "Changelog update - \`$VERSION\`" \
             --body "Current pull request contains patched \`CHANGELOG.md\` file for the \`$VERSION\` version." \
             --label "$LABEL" \
-            --head $BRANCH
+            --head "$BRANCH"

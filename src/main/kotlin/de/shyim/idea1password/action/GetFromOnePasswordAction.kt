@@ -60,7 +60,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                             return@setFilteringEnabled (it as VaultListItem).rowText
                         }
 
-                    builder.setItemChosenCallback {
+                    builder.setItemChosenCallback { _ ->
                         val vaultListItem = (builder.chooserComponent as JBList<VaultListItem>).selectedValue ?: return@setItemChosenCallback
 
                         showVaultItemFields(vaultListItem, project, srcEditor)
@@ -115,7 +115,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                             return@setFilteringEnabled (it as VaultItemField).label
                         }
 
-                    builder.setItemChosenCallback {
+                    builder.setItemChosenCallback { _ ->
                         val field = (builder.chooserComponent as JBList<VaultItemField>).selectedValue ?: return@setItemChosenCallback
 
                         ApplicationManager.getApplication().runWriteAction {

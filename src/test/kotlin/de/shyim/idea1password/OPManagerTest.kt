@@ -20,6 +20,7 @@ class OPManagerTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             OPManager.executable = "op"
+            OPManager.timeoutMillis = 30_000
             configure(account = "", vault = "", recipe = "letters,digits,symbols,32")
             dir.deleteRecursively()
         } finally {
@@ -153,6 +154,25 @@ class OPManagerTest : BasePlatformTestCase() {
             val error = runCatching { call() }.exceptionOrNull()
             assertTrue(error is CommandExecutionFailed)
             assertEquals("fake failure\n", error?.message)
+        }
+    }
+
+    fun testEveryCallReportsATimeout() {
+        dir.resolve("slow").createNewFile()
+        OPManager.timeoutMillis = 200
+        val source = source()
+        val calls = listOf<() -> Any>(
+            { OPManager.preview(project, source) },
+            { OPManager.listItemsInVault(project) },
+            { OPManager.getItem(project, "i1") },
+            { OPManager.generatePassword(project, "DB prod") },
+            { OPManager.readPath(project, "op://v/i/f") },
+        )
+
+        for (call in calls) {
+            val error = runCatching { call() }.exceptionOrNull()
+            assertTrue(error is CommandExecutionFailed)
+            assertEquals("`op` did not finish within 200 ms", error?.message)
         }
     }
 

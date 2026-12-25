@@ -12,6 +12,11 @@
     printf '\n'
 } >> "$(dirname "$0")/calls.log"
 
+# A `slow` file beside this script makes every call outlast a short timeout.
+if [ -e "$(dirname "$0")/slow" ]; then
+    exec sleep 5
+fi
+
 # A `fail` file beside this script makes every call exit 1.
 if [ -e "$(dirname "$0")/fail" ]; then
     echo 'fake failure' >&2
