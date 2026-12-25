@@ -7,6 +7,7 @@
 - The 1Password macro uses the configured account
 - Field lists show field labels, and fields without a reference are skipped. Repeated labels also show the section or field ID
 - The item list shows the vault of each item
+- Fixed the item list failing with a few hundred items (updated `jettison` to 1.5.8)
 - The vault setting is empty by default and searches all vaults. A vault left at the old `Private` default moves to all vaults
 - Fixed the deprecated action update thread warning
 

@@ -16,7 +16,7 @@ plugins {
 }
 
 dependencies {
-    implementation("org.codehaus.jettison:jettison:1.5.2")
+    implementation("org.codehaus.jettison:jettison:1.5.8")
 }
 
 group = properties("pluginGroup")

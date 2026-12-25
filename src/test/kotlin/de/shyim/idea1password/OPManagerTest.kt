@@ -100,6 +100,12 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", "work")
     }
 
+    fun testListItemsReadsAListOfSeveralHundredItems() {
+        dir.resolve("many-items").createNewFile()
+
+        assertEquals(600, OPManager.listItemsInVault(project).size)
+    }
+
     fun testGeneratePasswordPassesTheRecipeAndPipesNoInput() {
         assertEquals("op://Private/db/password", OPManager.generatePassword(project, "DB prod"))
 

@@ -43,7 +43,12 @@ done
 case "$1 $2" in
     "inject "*) printf 'resolved' ;;
     "read "*) printf 'secret-value' ;;
-    "item list") printf '[{"id":"i1","title":"db","vault":{"name":"Private"}}]' ;;
+    "item list")
+        if [ -e "$(dirname "$0")/many-items" ]; then
+            awk 'BEGIN { printf "["; for (i = 0; i < 600; i++) printf "%s{\"id\":\"i%d\",\"title\":\"t\",\"vault\":{\"name\":\"v\"}}", (i ? "," : ""), i; printf "]" }'
+            exit 0
+        fi
+        printf '[{"id":"i1","title":"db","vault":{"name":"Private"}}]' ;;
     "item get")
         if [ "$3" = "repeated" ]; then
             printf '{"id":"repeated","title":"db","fields":[
