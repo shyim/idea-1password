@@ -1,6 +1,7 @@
 package de.shyim.idea1password.action
 
 import com.intellij.codeInsight.hint.HintManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.application.ApplicationManager
@@ -38,7 +39,7 @@ class PreviewFileAction: DumbAwareAction(OnePassword.message("previewAction"), "
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(srcEditor, "Generating preview failed: ${e.message}")
+                        HintManager.getInstance().showErrorHint(srcEditor, errorHintText("Generating preview failed: ${e.message}"))
                     }
                 }
             }
@@ -49,6 +50,8 @@ class PreviewFileAction: DumbAwareAction(OnePassword.message("previewAction"), "
             BackgroundableProcessIndicator(task)
         )
     }
+
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
         val srcEditor = e.getData(LangDataKeys.EDITOR)

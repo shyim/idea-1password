@@ -1,6 +1,7 @@
 package de.shyim.idea1password.action
 
 import com.intellij.codeInsight.hint.HintManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.application.ApplicationManager
@@ -42,7 +43,7 @@ class GeneratePasswordAction: DumbAwareAction("Generate A Password", "", OnePass
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(editor, e.message!!)
+                        HintManager.getInstance().showErrorHint(editor, errorHintText(e.message!!))
                     }
                 }
             }
@@ -56,6 +57,8 @@ class GeneratePasswordAction: DumbAwareAction("Generate A Password", "", OnePass
             BackgroundableProcessIndicator(task)
         )
     }
+
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
         val srcEditor = e.getData(LangDataKeys.EDITOR)

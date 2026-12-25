@@ -1,6 +1,7 @@
 package de.shyim.idea1password.action
 
 import com.intellij.codeInsight.hint.HintManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.application.ApplicationManager
@@ -19,9 +20,6 @@ import de.shyim.idea1password.OPManager
 import de.shyim.idea1password.OnePassword
 import de.shyim.idea1password.dict.VaultItemField
 import de.shyim.idea1password.dict.VaultListItem
-import java.awt.Component
-import javax.swing.JLabel
-import javax.swing.JList
 
 class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePassword.ICON)
 {
@@ -35,31 +33,15 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val items = OPManager.listItemsInVault(project)
                     val popupList = JBList(items)
 
-                    popupList.cellRenderer = object : JBList.StripedListCellRenderer() {
-                        override fun getListCellRendererComponent(
-                            list: JList<*>?,
-                            value: Any?,
-                            index: Int,
-                            isSelected: Boolean,
-                            cellHasFocus: Boolean
-                        ): Component {
-                            val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-
-                            if (renderer is JLabel && value is VaultListItem) {
-                                renderer.text = value.title
-                            }
-
-                            return renderer
-                        }
-                    }
+                    popupList.cellRenderer = itemRenderer(VaultListItem::class.java) { it.rowText }
 
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")
                         .setFilteringEnabled {
-                            return@setFilteringEnabled (it as VaultListItem).title
+                            return@setFilteringEnabled (it as VaultListItem).rowText
                         }
 
-                    builder.setItemChosenCallback {
+                    builder.setItemChosenCallback { _ ->
                         val vaultListItem = (builder.chooserComponent as JBList<VaultListItem>).selectedValue ?: return@setItemChosenCallback
 
                         showVaultItemFields(vaultListItem, project, srcEditor)
@@ -71,7 +53,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(srcEditor, e.message!!)
+                        HintManager.getInstance().showErrorHint(srcEditor, errorHintText(e.message!!))
                     }
                 }
             }
@@ -90,23 +72,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val items = OPManager.getItem(project, vaultListItem.id).fields
                     val popupList = JBList(items)
 
-                    popupList.cellRenderer = object : JBList.StripedListCellRenderer() {
-                        override fun getListCellRendererComponent(
-                            list: JList<*>?,
-                            value: Any?,
-                            index: Int,
-                            isSelected: Boolean,
-                            cellHasFocus: Boolean
-                        ): Component {
-                            val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-
-                            if (renderer is JLabel && value is VaultItemField) {
-                                renderer.text = value.label
-                            }
-
-                            return renderer
-                        }
-                    }
+                    popupList.cellRenderer = itemRenderer(VaultItemField::class.java) { it.label }
 
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")
@@ -114,7 +80,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                             return@setFilteringEnabled (it as VaultItemField).label
                         }
 
-                    builder.setItemChosenCallback {
+                    builder.setItemChosenCallback { _ ->
                         val field = (builder.chooserComponent as JBList<VaultItemField>).selectedValue ?: return@setItemChosenCallback
 
                         ApplicationManager.getApplication().runWriteAction {
@@ -130,7 +96,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(editor, e.message!!)
+                        HintManager.getInstance().showErrorHint(editor, errorHintText(e.message!!))
                     }
                 }
             }
@@ -141,6 +107,8 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
             BackgroundableProcessIndicator(task)
         )
     }
+
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
         val srcEditor = e.getData(LangDataKeys.EDITOR)

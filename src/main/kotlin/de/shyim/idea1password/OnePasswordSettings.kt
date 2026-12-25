@@ -23,7 +23,7 @@ class OnePasswordSettings (private val project: Project) : SimplePersistentState
 
     fun getVault(): String {
         if (state.vault == null) {
-            return "Private"
+            return ""
         }
 
         return state.vault!!
@@ -48,6 +48,6 @@ class OnePasswordSettings (private val project: Project) : SimplePersistentState
 
 class OnePasswordState : BaseState() {
     var usePasswordRecipe by string("letters,digits,symbols,32")
-    var vault by string("Private")
+    var vault by string("")
     var account by string("")
 }
