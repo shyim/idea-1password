@@ -20,6 +20,9 @@ on:
   # Trigger the workflow on any pull request
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
 
   # Run Gradle Wrapper Validation Action to verify the wrapper's checksum

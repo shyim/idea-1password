@@ -20,9 +20,6 @@ import de.shyim.idea1password.OPManager
 import de.shyim.idea1password.OnePassword
 import de.shyim.idea1password.dict.VaultItemField
 import de.shyim.idea1password.dict.VaultListItem
-import java.awt.Component
-import javax.swing.JLabel
-import javax.swing.JList
 
 class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePassword.ICON)
 {
@@ -36,23 +33,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val items = OPManager.listItemsInVault(project)
                     val popupList = JBList(items)
 
-                    popupList.cellRenderer = object : JBList.StripedListCellRenderer() {
-                        override fun getListCellRendererComponent(
-                            list: JList<*>?,
-                            value: Any?,
-                            index: Int,
-                            isSelected: Boolean,
-                            cellHasFocus: Boolean
-                        ): Component {
-                            val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-
-                            if (renderer is JLabel && value is VaultListItem) {
-                                renderer.text = value.rowText
-                            }
-
-                            return renderer
-                        }
-                    }
+                    popupList.cellRenderer = itemRenderer(VaultListItem::class.java) { it.rowText }
 
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")
@@ -91,23 +72,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val items = OPManager.getItem(project, vaultListItem.id).fields
                     val popupList = JBList(items)
 
-                    popupList.cellRenderer = object : JBList.StripedListCellRenderer() {
-                        override fun getListCellRendererComponent(
-                            list: JList<*>?,
-                            value: Any?,
-                            index: Int,
-                            isSelected: Boolean,
-                            cellHasFocus: Boolean
-                        ): Component {
-                            val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
-
-                            if (renderer is JLabel && value is VaultItemField) {
-                                renderer.text = value.label
-                            }
-
-                            return renderer
-                        }
-                    }
+                    popupList.cellRenderer = itemRenderer(VaultItemField::class.java) { it.label }
 
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")

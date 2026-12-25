@@ -13,6 +13,8 @@ jobs:
   release:
     name: Publish Plugin
     runs-on: ubuntu-latest
+    # The approval gate needs required reviewers on this environment in the repository settings.
+    environment: release
     permissions:
       contents: write
       pull-requests: write
