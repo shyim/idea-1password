@@ -3,7 +3,7 @@ package de.shyim.idea1password
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import java.io.File
 
-/** Pins the current behaviour of each `op` call, including known defects, against a fake `op`. */
+/** Checks the arguments, account handling and error reporting of each `op` call against a fake `op`. */
 class OPManagerTest : BasePlatformTestCase() {
     private lateinit var dir: File
     private val inheritedAccount = System.getenv("OP_ACCOUNT") ?: "<unset>"
@@ -20,26 +20,28 @@ class OPManagerTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             OPManager.executable = "op"
-            configure(account = "", vault = "Private", recipe = "letters,digits,symbols,32")
+            configure(account = "", vault = "", recipe = "letters,digits,symbols,32")
             dir.deleteRecursively()
         } finally {
             super.tearDown()
         }
     }
 
-    // Known defect: the file goes to stdin and `--in-file` gets no path.
-    fun testPreviewPassesTheFileOnStdinOnly() {
-        assertEquals("resolved", OPManager.preview(project, source()))
+    fun testPreviewPassesTheFilePath() {
+        val source = source()
 
-        assertCall("ARGV: [inject] [--in-file]", inheritedAccount, "A=op://v/i/f\n")
+        assertEquals("resolved", OPManager.preview(project, source))
+
+        assertCall("ARGV: [inject] [--in-file] [${source.path}]", inheritedAccount)
     }
 
     fun testPreviewSendsTheAccount() {
         configure(account = "work")
+        val source = source()
 
-        OPManager.preview(project, source())
+        OPManager.preview(project, source)
 
-        assertCall("ARGV: [inject] [--in-file]", "work", "A=op://v/i/f\n")
+        assertCall("ARGV: [inject] [--in-file] [${source.path}]", "work")
     }
 
     fun testListItemsReadsTheConfiguredVault() {
@@ -47,6 +49,14 @@ class OPManagerTest : BasePlatformTestCase() {
 
         assertEquals(listOf("i1/db/Private"), items.map { "${it.id}/${it.title}/${it.vaultName}" })
         assertCall("ARGV: [item] [list] [--format] [json] [--vault] [Team]", inheritedAccount)
+    }
+
+    fun testUnconfiguredVaultSearchesAllVaults() {
+        OnePasswordSettings.getInstance(project).loadState(OnePasswordState())
+
+        OPManager.listItemsInVault(project)
+
+        assertCall("ARGV: [item] [list] [--format] [json]", inheritedAccount)
     }
 
     fun testListItemsSendsTheAccount() {
@@ -62,8 +72,24 @@ class OPManagerTest : BasePlatformTestCase() {
 
         assertEquals("i1/db", "${item.id}/${item.title}")
         val fields = item.fields.map { "${it.label} ${it.type} ${it.reference}" }
-        assertEquals(listOf("password CONCEALED op://Private/db/password"), fields)
+        val expected = listOf(
+            "password CONCEALED op://Private/db/password",
+            "Host name STRING op://Private/db/Host name",
+            "x2 STRING op://Private/db/x2",
+        )
+        assertEquals(expected, fields)
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", inheritedAccount)
+    }
+
+    fun testRepeatedFieldLabelsNameTheSectionOrId() {
+        val labels = OPManager.getItem(project, "repeated").fields.map { it.label }
+
+        val expected = listOf("user (staging)", "user (prod)", "token (c)", "token (d)", "user (e)", "token (c) (f)")
+        assertEquals(expected, labels)
+    }
+
+    fun testItemRowsNameTheVault() {
+        assertEquals(listOf("db (Private)"), OPManager.listItemsInVault(project).map { it.rowText })
     }
 
     fun testGetItemSendsTheAccount() {
@@ -74,10 +100,16 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", "work")
     }
 
-    fun testGeneratePasswordPipesTheTemplate() {
+    fun testListItemsReadsAListOfSeveralHundredItems() {
+        dir.resolve("many-items").createNewFile()
+
+        assertEquals(600, OPManager.listItemsInVault(project).size)
+    }
+
+    fun testGeneratePasswordPassesTheRecipeAndPipesNoInput() {
         assertEquals("op://Private/db/password", OPManager.generatePassword(project, "DB prod"))
 
-        assertCall("ARGV: [item] [create] [--format] [json] [--vault] [Team]", inheritedAccount, TEMPLATE)
+        assertCall(CREATE, inheritedAccount)
     }
 
     fun testGeneratePasswordSendsTheAccount() {
@@ -85,16 +117,25 @@ class OPManagerTest : BasePlatformTestCase() {
 
         OPManager.generatePassword(project, "DB prod")
 
-        assertCall("ARGV: [item] [create] [--format] [json] [--vault] [Team]", "work", TEMPLATE)
+        assertCall(CREATE, "work")
     }
 
-    // Known defect: `readPath` applies the settings after the process has run.
-    fun testReadPathIgnoresTheAccount() {
+    fun testGeneratePasswordOmitsABlankTitle() {
+        for (title in listOf("", "   ")) {
+            dir.resolve("calls.log").delete()
+
+            assertEquals("op://Private/db/password", OPManager.generatePassword(project, title))
+
+            assertCall(CREATE.replace(" [--title=DB prod]", ""), inheritedAccount)
+        }
+    }
+
+    fun testReadPathSendsTheAccount() {
         configure(account = "work")
 
         assertEquals("secret-value", OPManager.readPath(project, "op://v/i/f"))
 
-        assertCall("ARGV: [read] [-n] [op://v/i/f]", inheritedAccount)
+        assertCall("ARGV: [read] [-n] [op://v/i/f]", "work")
     }
 
     fun testEveryCallReportsStderrOnFailure() {
@@ -131,7 +172,7 @@ class OPManagerTest : BasePlatformTestCase() {
     }
 
     private companion object {
-        const val TEMPLATE =
-            """{"title":"DB prod","category":"LOGIN","generatePassword":"letters,digits,20"}"""
+        const val CREATE = "ARGV: [item] [create] [--format] [json] [--category=login]" +
+            " [--generate-password=letters,digits,20] [--title=DB prod] [--vault] [Team]"
     }
 }

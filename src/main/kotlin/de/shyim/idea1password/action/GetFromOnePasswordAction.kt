@@ -1,6 +1,7 @@
 package de.shyim.idea1password.action
 
 import com.intellij.codeInsight.hint.HintManager
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.application.ApplicationManager
@@ -46,7 +47,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                             val renderer = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus)
 
                             if (renderer is JLabel && value is VaultListItem) {
-                                renderer.text = value.title
+                                renderer.text = value.rowText
                             }
 
                             return renderer
@@ -56,7 +57,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     val builder = PopupChooserBuilder(popupList)
                         .setTitle("Select Item")
                         .setFilteringEnabled {
-                            return@setFilteringEnabled (it as VaultListItem).title
+                            return@setFilteringEnabled (it as VaultListItem).rowText
                         }
 
                     builder.setItemChosenCallback {
@@ -141,6 +142,8 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
             BackgroundableProcessIndicator(task)
         )
     }
+
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
         val srcEditor = e.getData(LangDataKeys.EDITOR)
