@@ -8,6 +8,7 @@ import de.shyim.idea1password.dict.VaultItem
 import de.shyim.idea1password.dict.VaultItemField
 import de.shyim.idea1password.dict.VaultListItem
 import org.codehaus.jettison.json.JSONArray
+import org.codehaus.jettison.json.JSONException
 import org.codehaus.jettison.json.JSONObject
 import java.io.File
 
@@ -26,7 +27,11 @@ object OPManager {
         val commandLine = GeneralCommandLine(executable, "item", "list", "--format", "json")
         appendConfig(project, commandLine)
 
-        val json = JSONArray(run(commandLine))
+        return parse(run(commandLine), ::toListItems)
+    }
+
+    private fun toListItems(output: String): List<VaultListItem> {
+        val json = JSONArray(output)
 
         val list = mutableListOf<VaultListItem>()
 
@@ -48,7 +53,12 @@ object OPManager {
     fun getItem(project: Project, id: String): VaultItem {
         val commandLine = GeneralCommandLine(executable, "item", "get", id, "--format", "json")
         appendConfig(project, commandLine)
-        val json = JSONObject(run(commandLine))
+
+        return parse(run(commandLine), ::toItem)
+    }
+
+    private fun toItem(output: String): VaultItem {
+        val json = JSONObject(output)
         val jsonFields = json.getJSONArray("fields")
 
         val referenced = (0 until jsonFields.length())
@@ -99,9 +109,12 @@ object OPManager {
 
         // `op item create` parses a piped stdin as a JSON template, even an empty one.
         commandLine.withInput(File(if (SystemInfo.isWindows) "NUL" else "/dev/null"))
-        val json = JSONObject(run(commandLine))
 
-        val jsonFields = json.getJSONArray("fields")
+        return parse(run(commandLine), ::toPasswordReference)
+    }
+
+    private fun toPasswordReference(output: String): String {
+        val jsonFields = JSONObject(output).getJSONArray("fields")
 
         for (i in 0 until jsonFields.length()) {
             val fieldItem = jsonFields.getJSONObject(i)
@@ -121,6 +134,14 @@ object OPManager {
         }
         return run(commandLine)
     }
+
+    // The parser's message quotes the output, which can hold secrets: pass on neither it nor the exception.
+    private fun <T> parse(output: String, read: (String) -> T): T =
+        try {
+            read(output)
+        } catch (_: JSONException) {
+            throw CommandExecutionFailed("Unreadable response from `op`")
+        }
 
     private fun run(commandLine: GeneralCommandLine): String {
         val output = CapturingProcessHandler(commandLine).runProcess(timeoutMillis)

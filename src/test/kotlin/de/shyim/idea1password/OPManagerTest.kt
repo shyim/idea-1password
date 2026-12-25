@@ -176,6 +176,27 @@ class OPManagerTest : BasePlatformTestCase() {
         }
     }
 
+    fun testUnreadableOutputIsNeverRepeatedInTheError() {
+        val truncated = """{"fields":[{"id":"password","value":"$MARKER"""
+        val unexpected = """{"fields":"$MARKER"}"""
+        val calls = listOf<() -> Any>(
+            { OPManager.listItemsInVault(project) },
+            { OPManager.getItem(project, "i1") },
+            { OPManager.generatePassword(project, "DB prod") },
+        )
+
+        for (output in listOf(truncated, unexpected)) {
+            dir.resolve("output").writeText(output)
+            for (call in calls) {
+                val error = runCatching { call() }.exceptionOrNull()!!
+                assertFalse(error.stackTraceToString(), MARKER in error.stackTraceToString())
+                // The actions show this type to the user instead of letting the IDE log it.
+                assertTrue(error.toString(), error is CommandExecutionFailed)
+                assertEquals("Unreadable response from `op`", error.message)
+            }
+        }
+    }
+
     // Non-default values prove that the settings reach the command.
     private fun configure(account: String, vault: String = "Team", recipe: String = "letters,digits,20") {
         val settings = OnePasswordSettings.getInstance(project)
@@ -192,6 +213,7 @@ class OPManagerTest : BasePlatformTestCase() {
     }
 
     private companion object {
+        const val MARKER = "not-a-real-secret"
         const val CREATE = "ARGV: [item] [create] [--format] [json] [--category=login]" +
             " [--generate-password=letters,digits,20] [--title=DB prod] [--vault] [Team]"
     }

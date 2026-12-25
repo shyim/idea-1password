@@ -23,6 +23,11 @@ if [ -e "$(dirname "$0")/fail" ]; then
     exit 1
 fi
 
+# An `output` file beside this script replaces the canned output of every call that `fail` does not stop.
+if [ -e "$(dirname "$0")/output" ]; then
+    exec cat "$(dirname "$0")/output"
+fi
+
 if [ "$1 $2" = "inject --in-file" ] && [ -z "$3" ]; then
     echo 'flag needs an argument: --in-file' >&2
     exit 1
