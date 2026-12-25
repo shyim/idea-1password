@@ -3,6 +3,7 @@ package de.shyim.idea1password
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.CapturingProcessHandler
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.SystemInfo
 import de.shyim.idea1password.dict.VaultItem
 import de.shyim.idea1password.dict.VaultItemField
 import de.shyim.idea1password.dict.VaultListItem
@@ -113,10 +114,9 @@ object OPManager {
         }
         appendConfig(project, commandLine)
 
-        val process = CapturingProcessHandler(commandLine)
-        // `op item create` reads a piped stdin until it closes.
-        process.processInput.close()
-        val handler = process.runProcess(30000)
+        // `op item create` parses a piped stdin as a JSON template, even an empty one.
+        commandLine.withInput(File(if (SystemInfo.isWindows) "NUL" else "/dev/null"))
+        val handler = CapturingProcessHandler(commandLine).runProcess(30000)
 
         if (handler.exitCode != 0) {
             throw CommandExecutionFailed(handler.stderr)

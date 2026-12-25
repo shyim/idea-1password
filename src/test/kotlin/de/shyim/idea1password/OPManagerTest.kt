@@ -100,7 +100,7 @@ class OPManagerTest : BasePlatformTestCase() {
         assertCall("ARGV: [item] [get] [i1] [--format] [json] [--vault] [Team]", "work")
     }
 
-    fun testGeneratePasswordPassesTheRecipeAndClosesStdin() {
+    fun testGeneratePasswordPassesTheRecipeAndPipesNoInput() {
         assertEquals("op://Private/db/password", OPManager.generatePassword(project, "DB prod"))
 
         assertCall(CREATE, inheritedAccount)
