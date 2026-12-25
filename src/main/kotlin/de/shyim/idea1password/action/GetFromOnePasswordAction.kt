@@ -53,7 +53,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(srcEditor, e.message!!)
+                        HintManager.getInstance().showErrorHint(srcEditor, errorHintText(e.message!!))
                     }
                 }
             }
@@ -96,7 +96,7 @@ class GetFromOnePasswordAction: DumbAwareAction("Get from 1Password", "", OnePas
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(editor, e.message!!)
+                        HintManager.getInstance().showErrorHint(editor, errorHintText(e.message!!))
                     }
                 }
             }

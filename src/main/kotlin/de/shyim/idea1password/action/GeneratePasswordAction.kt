@@ -43,7 +43,7 @@ class GeneratePasswordAction: DumbAwareAction("Generate A Password", "", OnePass
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(editor, e.message!!)
+                        HintManager.getInstance().showErrorHint(editor, errorHintText(e.message!!))
                     }
                 }
             }

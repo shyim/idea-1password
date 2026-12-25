@@ -39,7 +39,7 @@ class PreviewFileAction: DumbAwareAction(OnePassword.message("previewAction"), "
                     }
                 } catch (e: CommandExecutionFailed) {
                     ApplicationManager.getApplication().invokeLater {
-                        HintManager.getInstance().showErrorHint(srcEditor, "Generating preview failed: ${e.message}")
+                        HintManager.getInstance().showErrorHint(srcEditor, errorHintText("Generating preview failed: ${e.message}"))
                     }
                 }
             }
